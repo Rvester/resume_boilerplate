@@ -29,12 +29,20 @@ class ResumePDF(FPDF):
         self.ln(3)
 
     def section_title(self, title):
+        # Prevent section titles from being orphaned at the bottom of a page
+        # Check if there is less than 15mm of space left
+        if self.get_y() > self.h - self.b_margin - 15:
+            self.add_page()
         self.set_font("Arial", "B", 12)
         self.set_fill_color(220, 220, 220) # Light gray background
         self.cell(0, 6, title.upper(), ln=True, fill=False, border="B")
         self.ln(1)
 
     def entry_header(self, title, subtitle, date):
+        # Prevent entry headers from being orphaned at the bottom of a page
+        # Check if there is less than 15mm of space left (for header + one bullet)
+        if self.get_y() > self.h - self.b_margin - 15:
+            self.add_page()
         self.set_font("Arial", "B", 10)
         self.cell(100, 5, title, ln=0)
         self.set_font("Arial", "I", 10)
@@ -57,6 +65,16 @@ class ResumePDF(FPDF):
         else:
             self.multi_cell(0, 5, f"- {text}")
         self.ln(1)
+
+    def skill_item(self, category, items):
+        # Check if we are close to the bottom of the page to avoid orphaning the category.
+        # This ensures the category and at least part of its items appear together.
+        if self.get_y() > self.h - self.b_margin - 10: # Check if less than 10mm space is left
+            self.add_page()
+        self.set_font("Arial", "B", 10)
+        self.cell(30, 5, category + ":", ln=0)
+        self.set_font("Arial", "", 10)
+        self.multi_cell(0, 5, items)
 
 pdf = ResumePDF()
 pdf.add_page()
@@ -98,11 +116,7 @@ pdf.cell(0, 5, "City, State", ln=1)
 pdf.ln(2)
 
 # Skills
-# Ensure Skills section title doesn't get orphaned at the bottom of the page
-if pdf.get_y() > 250:
-    pdf.add_page()
 pdf.section_title("Skills")
-pdf.set_font("Arial", "", 10)
 skills_data = [
     ("Category 1", "Skill A, Skill B, Skill C, Skill D"),
     ("Category 2", "Skill E, Skill F, Skill G, Skill H, Skill I"),
@@ -112,13 +126,7 @@ skills_data = [
 ]
 
 for category, items in skills_data:
-    # Check if we are close to the bottom of the page to avoid splitting the list awkwardly
-    if pdf.get_y() > 270:
-        pdf.add_page()
-    pdf.set_font("Arial", "B", 10)
-    pdf.cell(30, 5, category + ":", ln=0)
-    pdf.set_font("Arial", "", 10)
-    pdf.multi_cell(0, 5, items)
+    pdf.skill_item(category, items)
 
 # Output
 pdf_output_path = "insert_file_name_here.pdf"
